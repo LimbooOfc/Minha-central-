@@ -1,94 +1,294 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Minha Central</title>
-<style>
-body{margin:0;background:#0b1020;color:white;font-family:Arial,sans-serif}
-header,main{max-width:1000px;margin:auto;padding:20px}
-header{border-bottom:1px solid #293550}
-h1{color:#8daaff}
-.hero,.card{background:#141c31;padding:20px;border-radius:14px;margin:15px 0}
-input{box-sizing:border-box;width:100%;padding:15px;border-radius:9px;border:1px solid #53658b;background:#0b1020;color:white;font-size:16px}
-button{padding:12px;border:0;border-radius:9px;background:#829eff;font-weight:bold;margin-top:10px}
-.tabs{display:flex;gap:10px}
-.card img{width:100%;height:150px;object-fit:contain;background:white;border-radius:8px}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
-.price{font-size:22px;font-weight:bold;color:#70e0ac}
-a{color:#a9c1ff}
-</style>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Minha Central — LimboBuscas</title>
+  <style>
+    body { margin: 0; background: #0b1020; color: #fff; font-family: Arial, sans-serif; }
+    header, main { max-width: 1040px; margin: auto; padding: 20px; }
+    header { border-bottom: 1px solid #293550; }
+    h1 { color: #8daaff; margin: 0 0 6px; }
+    .hero, .card { background: #141c31; padding: 18px; border-radius: 14px; margin: 14px 0; }
+    input, select {
+      box-sizing: border-box; width: 100%; padding: 12px; border-radius: 9px;
+      border: 1px solid #53658b; background: #0b1020; color: #fff; font-size: 15px;
+    }
+    label { display: block; font-size: 12px; color: #a9c1ff; margin-bottom: 5px; }
+    button {
+      padding: 11px 14px; border: 0; border-radius: 9px; background: #829eff;
+      color: #0b1020; font-weight: bold; cursor: pointer;
+    }
+    button.secondary { background: #233154; color: #fff; }
+    button.active { background: #70e0ac; color: #08130c; }
+    .tabs { display: flex; gap: 10px; flex-wrap: wrap; margin: 14px 0; }
+    .card img { width: 100%; height: 150px; object-fit: contain; background: #fff; border-radius: 8px; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+    .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; }
+    .price { font-size: 20px; font-weight: bold; color: #70e0ac; margin: 8px 0; }
+    a { color: #a9c1ff; }
+    table { width: 100%; border-collapse: collapse; font-size: 14px; }
+    th, td { text-align: left; padding: 9px; border-bottom: 1px solid #293550; }
+    .msg { margin-top: 10px; color: #70e0ac; font-size: 14px; }
+    .err { color: #ff8a8a; }
+    .actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+  </style>
 </head>
 <body>
-<header>
-<h1>Minha Central</h1>
-<p>Pesquisa e organização de produtos</p>
-</header>
-<main>
-<section class="hero">
-<h2>Encontre produtos no Mercado Livre</h2>
-<input id="q" placeholder="Digite um produto para pesquisar">
-<button onclick="search()">Pesquisar</button>
-</section>
-<div class="tabs">
-<button onclick="show('results')">Resultados</button>
-<button onclick="show('saved')">Produtos salvos</button>
-</div>
-<p id="status">Pesquise um produto para começar.</p>
-<div id="products" class="grid"></div>
-</main>
-<script>
-const API='https://lxvevzwfzqcvlkkagnsq.supabase.co/functions/v1/swift-task';
-let results=[];
-let saved=JSON.parse(localStorage.getItem('mc_saved')||'[]');
-let view='results';
+  <header>
+    <h1>Minha Central</h1>
+    <p>Pesquisa no Mercado Livre + operação LimboBuscas no Supabase</p>
+  </header>
 
-function money(n){
-return Number(n).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
-}
+  <main>
+    <section class="hero">
+      <h2>Encontre produtos no Mercado Livre</h2>
+      <input id="q" placeholder="Digite um produto para pesquisar" />
+      <div class="actions">
+        <button onclick="search()">Pesquisar</button>
+      </div>
+    </section>
 
-function show(v){
-view=v;
-render();
-}
+    <div class="tabs">
+      <button id="tab-btn-results" class="active" onclick="show('results')">Resultados</button>
+      <button id="tab-btn-saved" class="secondary" onclick="show('saved')">Produtos salvos</button>
+      <button id="tab-btn-resumo" class="secondary" onclick="show('resumo')">Resumo Pix</button>
+      <button id="tab-btn-pedido" class="secondary" onclick="show('pedido')">Novo Pedido MLB</button>
+      <button id="tab-btn-fornecedor" class="secondary" onclick="show('fornecedor')">Fornecedores</button>
+    </div>
 
-function render(){
-let items=view==='saved'?saved:results;
-document.getElementById('status').textContent=items.length+' produto(s)';
-document.getElementById('products').innerHTML=items.map(p=>`
-<div class="card">
-<img src="${p.thumbnail||''}" alt="">
-<h3>${p.title}</h3>
-<div class="price">${money(p.price)}</div>
-<a href="${p.permalink}" target="_blank" rel="noopener">Ver anúncio</a>
-<br>
-<button onclick="toggle('${p.id}')">${saved.some(x=>x.id===p.id)?'Remover dos salvos':'Salvar produto'}</button>
-</div>`).join('');
-}
+    <p id="status" class="msg">Pesquise um produto para começar.</p>
 
-function toggle(id){
-let p=results.find(x=>x.id===id)||saved.find(x=>x.id===id);
-if(!p)return;
-saved=saved.some(x=>x.id===id)?saved.filter(x=>x.id!==id):[p,...saved];
-localStorage.setItem('mc_saved',JSON.stringify(saved));
-render();
-}
+    <div id="products" class="grid"></div>
 
-async function search(){
-let q=document.getElementById('q').value.trim();
-if(!q)return;
-document.getElementById('status').textContent='Pesquisando...';
-try{
-let r=await fetch(API+'?q='+encodeURIComponent(q)+'&limit=30');
-if(!r.ok)throw new Error('Erro na pesquisa');
-let data=await r.json();
-results=data.results||[];
-view='results';
-render();
-}catch(e){
-document.getElementById('status').textContent='Não foi possível pesquisar. Tente novamente.';
-}
-}
-</script>
+    <section id="panel-resumo" class="card" style="display:none;">
+      <div class="actions">
+        <button onclick="carregarSupabase()">Atualizar resumo</button>
+      </div>
+      <div style="overflow-x:auto; margin-top:10px;">
+        <table>
+          <thead>
+            <tr>
+              <th>Fornecedor</th>
+              <th>Chave Pix</th>
+              <th>Modelo</th>
+              <th>Pendentes</th>
+              <th>A pagar (R$)</th>
+              <th>Lucro est. (R$)</th>
+            </tr>
+          </thead>
+          <tbody id="resumo-body"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="panel-pedido" class="card" style="display:none;">
+      <form id="form-pedido" class="form-grid">
+        <div><label>Número MLB</label><input name="numero_mlb" required placeholder="MLB123456789" /></div>
+        <div><label>Fornecedor</label><select name="fornecedor_id" id="pedido-fornecedor" required></select></div>
+        <div><label>Produto</label><input name="produto_nome" id="pedido-produto" required /></div>
+        <div><label>Variação</label><input name="variacao_nome" required placeholder="Cor / Tamanho" /></div>
+        <div><label>Quantidade</label><input name="quantidade" type="number" min="1" value="1" required /></div>
+        <div><label>Valor venda (R$)</label><input name="valor_venda" id="pedido-valor" type="number" step="0.01" required /></div>
+        <div><label>Taxas/Frete ML (R$)</label><input name="taxas_frete_ml" type="number" step="0.01" value="0" required /></div>
+        <div><label>Custo fornecedor (R$)</label><input name="custo_fornecedor" type="number" step="0.01" required /></div>
+        <div><label>Link anúncio</label><input name="etiqueta_pdf_url" placeholder="Opcional" /></div>
+        <div style="grid-column: 1 / -1;"><button type="submit">Guardar pedido no Supabase</button></div>
+      </form>
+    </section>
+
+    <section id="panel-fornecedor" class="card" style="display:none;">
+      <form id="form-fornecedor" class="form-grid">
+        <div><label>Nome</label><input name="nome" required /></div>
+        <div><label>WhatsApp</label><input name="whatsapp" required placeholder="5511999999999" /></div>
+        <div><label>Chave Pix</label><input name="chave_pix" /></div>
+        <div><label>Modelo pagamento</label>
+          <select name="modelo_pagamento">
+            <option value="por_pedido">por_pedido</option>
+            <option value="semanal">semanal</option>
+          </select>
+        </div>
+        <div style="grid-column: 1 / -1;"><button type="submit">Adicionar fornecedor</button></div>
+      </form>
+    </section>
+  </main>
+
+  <script type="module">
+    import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+
+    const SUPABASE_URL = 'https://lxvevzwfzqcvlkkagnsq.supabase.co';
+    const SUPABASE_KEY = 'Sb_publishable_B38OrnobjNe1XEeu-5btrA_v-R75I-f';
+    const SEARCH_API = `${SUPABASE_URL}/functions/v1/swift-task`;
+
+    const supabase = createClient(SUPABASE_URL, SUPABASE_KEY);
+
+    let results = [];
+    let saved = JSON.parse(localStorage.getItem('mc_saved') || '[]');
+    let view = 'results';
+
+    const statusEl = document.getElementById('status');
+    function setStatus(text, isErr = false) {
+      statusEl.textContent = text;
+      statusEl.className = isErr ? 'msg err' : 'msg';
+    }
+
+    function money(n) {
+      return Number(n || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+    }
+
+    function updateTabs() {
+      const map = {
+        results: 'tab-btn-results',
+        saved: 'tab-btn-saved',
+        resumo: 'tab-btn-resumo',
+        pedido: 'tab-btn-pedido',
+        fornecedor: 'tab-btn-fornecedor'
+      };
+      Object.entries(map).forEach(([key, id]) => {
+        const el = document.getElementById(id);
+        el.className = key === view ? 'active' : 'secondary';
+      });
+    }
+
+    function renderProducts() {
+      const container = document.getElementById('products');
+      const isProductTab = view === 'results' || view === 'saved';
+      container.style.display = isProductTab ? 'grid' : 'none';
+      document.getElementById('panel-resumo').style.display = view === 'resumo' ? 'block' : 'none';
+      document.getElementById('panel-pedido').style.display = view === 'pedido' ? 'block' : 'none';
+      document.getElementById('panel-fornecedor').style.display = view === 'fornecedor' ? 'block' : 'none';
+
+      if (!isProductTab) return;
+
+      const items = view === 'saved' ? saved : results;
+      setStatus(`${items.length} produto(s)`);
+      container.innerHTML = items.map(p => `
+        <div class="card">
+          <img src="${p.thumbnail || ''}" alt="" />
+          <h3>${p.title || ''}</h3>
+          <div class="price">${money(p.price)}</div>
+          <a href="${p.permalink || '#'}" target="_blank" rel="noopener">Ver anúncio</a>
+          <div class="actions">
+            <button onclick="toggleSaved('${p.id}')">
+              ${saved.some(x => x.id === p.id) ? 'Remover dos salvos' : 'Salvar produto'}
+            </button>
+            <button class="secondary" onclick="usarNoPedido('${p.id}')">Lançar pedido</button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    window.show = function(v) {
+      view = v;
+      updateTabs();
+      renderProducts();
+      if (v === 'resumo' || v === 'pedido') carregarSupabase();
+    };
+
+    window.toggleSaved = function(id) {
+      const p = results.find(x => x.id === id) || saved.find(x => x.id === id);
+      if (!p) return;
+      saved = saved.some(x => x.id === id)
+        ? saved.filter(x => x.id !== id)
+        : [p, ...saved];
+      localStorage.setItem('mc_saved', JSON.stringify(saved));
+      renderProducts();
+    };
+
+    window.usarNoPedido = function(id) {
+      const p = results.find(x => x.id === id) || saved.find(x => x.id === id);
+      if (!p) return;
+      document.getElementById('pedido-produto').value = p.title || '';
+      document.getElementById('pedido-valor').value = Number(p.price || 0).toFixed(2);
+      window.show('pedido');
+    };
+
+    window.search = async function() {
+      const q = document.getElementById('q').value.trim();
+      if (!q) return;
+      setStatus('Pesquisando...');
+      try {
+        const r = await fetch(`${SEARCH_API}?q=${encodeURIComponent(q)}&limit=30`);
+        if (!r.ok) throw new Error('Erro na pesquisa');
+        const data = await r.json();
+        results = data.results || [];
+        view = 'results';
+        updateTabs();
+        renderProducts();
+      } catch {
+        setStatus('Não foi possível pesquisar. Tente novamente.', true);
+      }
+    };
+
+    window.carregarSupabase = async function() {
+      setStatus('Sincronizando com Supabase...');
+      const { data: forn, error: errF } = await supabase
+        .from('fornecedores')
+        .select('id, nome')
+        .order('nome');
+      if (errF) return setStatus(`Erro em fornecedores: ${errF.message}`, true);
+
+      const sel = document.getElementById('pedido-fornecedor');
+      sel.innerHTML = (forn || []).map(f => `<option value="${f.id}">${f.nome}</option>`).join('');
+
+      const { data: resumo, error: errR } = await supabase
+        .from('resumo_acerto_pendente')
+        .select('*');
+      if (errR) return setStatus(`Erro no resumo Pix: ${errR.message}`, true);
+
+      const tbody = document.getElementById('resumo-body');
+      tbody.innerHTML = (resumo || []).map(r => `
+        <tr>
+          <td>${r.fornecedor_nome}</td>
+          <td>${r.chave_pix || '-'}</td>
+          <td>${r.modelo_pagamento}</td>
+          <td>${r.total_pedidos_pendentes}</td>
+          <td>${money(r.total_a_pagar_fornecedor)}</td>
+          <td>${money(r.lucro_liquido_estimado)}</td>
+        </tr>
+      `).join('');
+
+      setStatus('Conectado ao Supabase.');
+    };
+
+    document.getElementById('form-pedido').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      const payload = {
+        numero_mlb: String(fd.get('numero_mlb')).trim(),
+        fornecedor_id: fd.get('fornecedor_id'),
+        produto_nome: String(fd.get('produto_nome')).trim(),
+        variacao_nome: String(fd.get('variacao_nome')).trim(),
+        quantidade: Number(fd.get('quantidade')),
+        valor_venda: Number(fd.get('valor_venda')),
+        taxas_frete_ml: Number(fd.get('taxas_frete_ml')),
+        custo_fornecedor: Number(fd.get('custo_fornecedor')),
+        etiqueta_pdf_url: String(fd.get('etiqueta_pdf_url') || '').trim() || null
+      };
+      const { error } = await supabase.from('pedidos').insert(payload);
+      if (error) return setStatus(`Erro ao guardar pedido: ${error.message}`, true);
+      e.target.reset();
+      setStatus('Pedido salvo no Supabase.');
+      window.show('resumo');
+    });
+
+    document.getElementById('form-fornecedor').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      const payload = {
+        nome: String(fd.get('nome')).trim(),
+        whatsapp: String(fd.get('whatsapp')).trim(),
+        chave_pix: String(fd.get('chave_pix') || '').trim() || null,
+        modelo_pagamento: fd.get('modelo_pagamento')
+      };
+      const { error } = await supabase.from('fornecedores').insert(payload);
+      if (error) return setStatus(`Erro ao adicionar fornecedor: ${error.message}`, true);
+      e.target.reset();
+      setStatus('Fornecedor adicionado ao Supabase.');
+      window.show('resumo');
+    });
+
+    renderProducts();
+  </script>
 </body>
 </html>
